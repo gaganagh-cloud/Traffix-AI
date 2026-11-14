@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAFFIX-AI - Multi-Junction Adaptive Neural Grid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.8); }
+        }
+        .corridor-glow { animation: pulseGlow 1.5s infinite; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen p-4 selection:bg-cyan-500 selection:text-white">
+
+    <div class="max-w-7xl mx-auto space-y-4">
+        
+        <!-- Header -->
+        <header class="bg-slate-900/80 backdrop-blur-md border border-slate-800 px-6 py-4 rounded-2xl flex flex-col md:flex-row justify-between items-center shadow-2xl gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-cyan-400 flex items-center justify-center shadow-lg font-black text-lg">🚦</div>
+                <div>
+                    <h1 class="text-2xl font-black bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">TRAFFIX-AI <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/30">Multi-Junction & Multi-Ambulance OS</span></h1>
+                    <p class="text-slate-400 text-xs">Autonomous Distance & Density Calculation Grid for 4-Way Corridors</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1.5 rounded-xl shadow-inner">
+                    <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping"></span>
+                    <span class="text-emerald-400 font-semibold text-xs font-mono">Supabase SQL | Distance Matrix AI Active</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Priority & Multi-Ambulance Alert Banner -->
+        <div id="alertBanner" class="hidden bg-emerald-950/80 border-2 border-emerald-500 p-4 rounded-2xl flex items-center justify-between shadow-2xl corridor-glow transition-all duration-500">
+            <div class="flex items-center gap-4">
+                <span class="text-3xl animate-bounce">🚑🚑</span>
+                <div>
+                    <h4 id="alertTitle" class="text-emerald-400 font-black text-base tracking-wide">MULTI-AMBULANCE DISTANCE PRIORITY RESOLVED</h4>
+                    <p id="alertDesc" class="text-emerald-200 text-xs font-mono">Comparing GPS Distance: North Lane Ambulance (1.2 km) vs East Lane Ambulance (3.4 km). Priority assigned to North Lane Green Corridor!</p>
+                </div>
+            </div>
+            <button onclick="resetSystem()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer border border-emerald-400">
+                Reset Grid
+            </button>
+        </div>
+
+        <!-- Main Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            
+            <!-- Left Column: 4-Way Lane Metrics & Controls -->
+            <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl space-y-4 shadow-2xl flex flex-col justify-between">
+                <div class="space-y-4">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                        📊 4-Way Lane Distance & Density Matrix
+                    </h2>
+                    
+                    <!-- Lane Status Cards -->
+                    <div class="space-y-2 font-mono text-xs">
+                        <div id="laneNorth" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
+                            <div>
+                                <span class="text-cyan-400 font-bold">North Lane (J-01)</span>
+                                <p class="text-[10px] text-slate-400">Vehicles: 850 | Dist: <span class="text-amber-400">1.2 km</span></p>
+                            </div>
+                            <span id="badgeNorth" class="bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold">WAITING</span>
+                        </div>
+
+                        <div id="laneEast" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
+                            <div>
+                                <span class="text-cyan-400 font-bold">East Lane (J-02)</span>
+                                <p class="text-[10px] text-slate-400">Vehicles: 620 | Dist: <span class="text-amber-400">3.4 km</span></p>
+                            </div>
+                            <span id="badgeEast" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
+                        </div>
+
+                        <div id="laneWest" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
+                            <div>
+                                <span class="text-cyan-400 font-bold">West Lane (J-03)</span>
+                                <p class="text-[10px] text-slate-400">Vehicles: 940 | Dist: <span class="text-amber-400">4.1 km</span></p>
+                            </div>
+                            <span id="badgeWest" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
+                        </div>
+
+                        <div id="laneSouth" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
+                            <div>
+                                <span class="text-cyan-400 font-bold">South Lane (J-04)</span>
+                                <p class="text-[10px] text-slate-400">Vehicles: 410 | Dist: <span class="text-amber-400">5.5 km</span></p>
+                            </div>
+                            <span id="badgeSouth" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Logs -->
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[10px] space-y-1 text-slate-300">
+                        <div class="text-cyan-400 font-bold border-b border-slate-800 pb-1">⚡ AI DECISION KERNEL</div>
+                        <div id="log1" class="text-slate-400">[12:50:01] Scanning 4-way camera & GPS feeds...</div>
+                        <div id="log2" class="text-slate-400">[12:50:10] Density optimization algorithm running.</div>
+                        <div id="log3" class="text-emerald-400">[12:50:22] Multi-ambulance distance solver ready.</div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons for Demo -->
+                <div class="space-y-2">
+                    <button onclick="triggerSingleAmbulance()" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black py-2.5 rounded-xl shadow-lg flex items-center justify-center gap-2 text-xs transition-all cursor-pointer border border-cyan-400/30">
+                        🚗 Simulate High Density / Single Ambulance
+                    </button>
+                    <button onclick="triggerMultiAmbulance()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black py-2.5 rounded-xl shadow-lg flex items-center justify-center gap-2 text-xs transition-all cursor-pointer border border-emerald-400/30">
+                        🚑🚑 Simulate Multi-Ambulance (Distance Priority)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Center & Right Column: 4-Way Intersection Visualizer & Camera Feed -->
+            <div class="lg:col-span-2 space-y-4">
+                
+                <!-- 4-Way Intersection Visualizer -->
+                <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl shadow-2xl relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                            🗺️ Central 4-Way Junction & Adaptive Signal Matrix
+                        </h2>
+                        <span id="gridStatusBadge" class="text-[10px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-3 py-1 rounded-full font-mono font-bold">GRID: AUTO-OPTIMIZING</span>
+                    </div>
+
+                    <div class="h-44 bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden flex items-center justify-center">
+                        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-40"></div>
+                        
+                        <!-- Cross Roads Simulation -->
+                        <div class="relative w-full h-full flex items-center justify-center">
+                            <!-- Vertical Road -->
+                            <div class="absolute w-16 h-full bg-slate-900 border-x border-slate-800 flex flex-col justify-between items-center py-2">
+                                <span id="sigNorth" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
+                                <span class="text-[10px] text-slate-500">NORTH-SOUTH</span>
+                                <span id="sigSouth" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
+                            </div>
+                            <!-- Horizontal Road -->
+                            <div class="absolute h-16 w-full bg-slate-900 border-y border-slate-800 flex justify-between items-center px-4">
+                                <span id="sigWest" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
+                                <span class="text-[10px] text-slate-500 font-mono">CENTRAL HUB</span>
+                                <span id="sigEast" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
+                            </div>
+                            <!-- Center Hub Icon -->
+                            <div id="hubCenter" class="z-10 w-12 h-12 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(6,182,212,0.5)]">
+                                🚦
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Python YOLO & Distance Matrix Camera Vision Feed -->
+                <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl shadow-2xl">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                            👁️ Python YOLOv8 + GPS Distance Matrix Stream
+                        </h2>
+                        <span class="text-[10px] bg-slate-950 px-3 py-1 rounded-full text-slate-300 font-mono border border-slate-800">MULTI-FEED: NORTH & EAST LANES</span>
+                    </div>
+
+                    <div id="cameraBox" class="h-44 bg-slate-950 rounded-xl border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-inner">
+                        <div class="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:20px_20px] opacity-25"></div>
+                        
+                        <div id="feedIcon" class="text-5xl mb-2 transition-transform duration-300">📹</div>
+                        <p id="feedText" class="text-slate-300 font-medium z-10 text-center px-4 text-xs font-mono">
+                            Status: Scanning 4 lanes for vehicle density & emergency proximity...
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Speech AI & Logic Script -->
+    <script>
+        function speakAlert(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-IN';
+                utterance.rate = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function triggerSingleAmbulance() {
+            speakAlert("High traffic density detected on West lane. Adjusting signal timings automatically.");
+            
+            document.getElementById('alertBanner').classList.remove('hidden');
+            document.getElementById('alertTitle').innerText = "DENSITY-BASED SIGNAL OPTIMIZATION ENGAGED";
+            document.getElementById('alertDesc').innerText = "West Lane vehicle count exceeded threshold (940 vehicles). Green signal extended by 30 seconds.";
+            
+            // Set Signals
+            document.getElementById('sigWest').className = "text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow animate-pulse";
+            document.getElementById('sigWest').innerText = "🟢 GREEN";
+            document.getElementById('sigNorth').innerText = "🔴 RED";
+            document.getElementById('sigEast').innerText = "🔴 RED";
+            document.getElementById('sigSouth').innerText = "🔴 RED";
+
+            // Lane badges
+            document.getElementById('badgeWest').className = "bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-[10px] font-bold";
+            document.getElementById('badgeWest').innerText = "PRIORITY GREEN";
+
+            document.getElementById('feedIcon').innerText = "🚗🚗";
+            document.getElementById('feedText').innerHTML = "<span class='text-cyan-400 font-bold'>DENSITY ALGORITHM:</span> West lane cleared via extended green phase.";
+            document.getElementById('log1').innerText = "[Density AI] West lane count: 940 (Peak).";
+        }
+
+        function triggerMultiAmbulance() {
+            speakAlert("Multiple ambulances detected. Distance matrix calculated. North lane ambulance is closer at 1.2 kilometers. Granting immediate priority green corridor.");
+
+            document.getElementById('alertBanner').classList.remove('hidden');
+            document.getElementById('alertTitle').innerText = "MULTI-AMBULANCE DISTANCE PRIORITY RESOLVED";
+            document.getElementById('alertDesc').innerText = "North Lane Ambulance (1.2 km) takes precedence over East Lane Ambulance (3.4 km). Green Corridor active!";
+            
+            // Set Signals for North
+            document.getElementById('sigNorth').className = "text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow animate-pulse";
+            document.getElementById('sigNorth').innerText = "🟢 GREEN";
+            document.getElementById('sigEast').innerText = "🔴 RED";
+            document.getElementById('sigWest').innerText = "🔴 RED";
+            document.getElementById('sigSouth').innerText = "🔴 RED";
+
+            // Lane badges
+            document.getElementById('badgeNorth').className = "bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-[10px] font-bold corridor-glow";
+            document.getElementById('badgeNorth').innerText = "AMBULANCE (1.2 KM)";
+            
+            document.getElementById('badgeEast').className = "bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold";
+            document.getElementById('badgeEast').innerText = "AMBULANCE (3.4 KM - QUEUED)";
+
+            // Camera feed
+            const cameraBox = document.getElementById('cameraBox');
+            cameraBox.className = "h-44 bg-emerald-950/40 rounded-xl border-2 border-emerald-500 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-2xl corridor-glow";
+            
+            document.getElementById('feedIcon').innerText = "🚑";
+            document.getElementById('feedText').innerHTML = "<span class='text-emerald-400 font-bold'>🚨 DISTANCE MATRIX WINNER:</span> North Lane Ambulance prioritized based on 1.2km proximity!";
+            
+            document.getElementById('log1').innerText = "[Distance Matrix] North: 1.2km | East: 3.4km.";
+            document.getElementById('log2').innerText = "[Supabase SQL] Multi-ambulance event logged successfully.";
+            document.getElementById('log3').innerText = "[Voice AI] Indian English audio alert dispatched.";
+        }
+
+        function resetSystem() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            document.getElementById('alertBanner').classList.add('hidden');
+            
+            // Reset Signals
+            ['North', 'South', 'East', 'West'].forEach(lane => {
+                document.getElementById('sig' + lane).className = "text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow";
+                document.getElementById('sig' + lane).innerText = "🔴 RED";
+            });
+
+            document.getElementById('badgeNorth').className = "bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold";
+            document.getElementById('badgeNorth').innerText = "WAITING";
+            ['East', 'West', 'South'].forEach(lane => {
+                document.getElementById('badge' + lane).className = "bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold";
+                document.getElementById('badge' + lane).innerText = "NORMAL";
+            });
+
+            const cameraBox = document.getElementById('cameraBox');
+            cameraBox.className = "h-44 bg-slate-950 rounded-xl border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-inner";
+            
+            document.getElementById('feedIcon').innerText = "📹";
+            document.getElementById('feedText').innerText = "Status: Scanning 4 lanes for vehicle density & emergency proximity...";
+            
+            document.getElementById('log1').innerText = "[12:50:01] Scanning 4-way camera & GPS feeds...";
+            document.getElementById('log2').innerText = "[12:50:10] Density optimization algorithm running.";
+            document.getElementById('log3').innerText = "[12:50:22] Multi-ambulance distance solver ready.";
+        }
+    </script>
+</body>
+</html>
