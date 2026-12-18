@@ -179,7 +179,7 @@
         <canvas id="simCanvas" width="680" height="480"></canvas>
       </div>
 
-      <p class="controls-label">Dispatch Ambulance (Overrides smart cycle & forces Green Corridor):</p>
+      <p class="controls-label">Dispatch Ambulance (Overrides smart cycle &amp; forces Green Corridor):</p>
       <div class="btn-grid">
         <button class="btn btn-red" onclick="triggerAmbulance('N')">Ambulance North <span class="kbd">1</span></button>
         <button class="btn btn-red" onclick="triggerAmbulance('E')">Ambulance East <span class="kbd">2</span></button>
@@ -204,7 +204,7 @@
     <aside class="side">
       <div class="metrics">
         <div class="metric-box">
-          <p>CO₂ Saved</p>
+          <p>CO&#8322; Saved</p>
           <h3 id="co2Metric" class="green-text">14.6 kg</h3>
         </div>
         <div class="metric-box">
@@ -368,6 +368,7 @@
     const colors = ['#38bdf8', '#f59e0b', '#a855f7', '#e2e8f0', '#fb7185', '#22d3ee'];
 
     function spawnVehicle(lane, isAmbulance = false) {
+      // Prevent spawning right behind another vehicle so initial gap is safe
       const spawnClear = !vehicles.some(v => {
         if (v.lane !== lane) return false;
         if (lane === 'N') return v.y < 36;
@@ -566,6 +567,7 @@
       });
     }
 
+    // Exact edge-to-edge safe movement (zero dashing)
     function getAllowedStep(v) {
       const activeAmb = emergencyQueue.length > 0 ? emergencyQueue[0] : null;
       const isMyAmbulanceTurn = v.isAmbulance && activeAmb && v.id === activeAmb.id;
@@ -573,6 +575,7 @@
 
       let maxStep = v.speed;
 
+      // Stop-line clamp
       if (!canCross) {
         if (v.lane === 'N') {
           const stopY = CY - ROAD_W / 2 - 6;
@@ -592,6 +595,7 @@
         }
       }
 
+      // Same-lane follower clamp
       vehicles.forEach(other => {
         if (other.id === v.id || other.lane !== v.lane) return;
         if (v.isAmbulance && !other.isAmbulance && Math.abs(other.yieldOffset) >= 18) return;
