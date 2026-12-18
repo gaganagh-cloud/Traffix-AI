@@ -1,275 +1,704 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TRAFFIX-AI - Multi-Junction Adaptive Neural Grid</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
-            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.8); }
-        }
-        .corridor-glow { animation: pulseGlow 1.5s infinite; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRAFFIX-AI v7 | Zero-Dash Smart Traffic + Emergency Override</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #020617; color: #f1f5f9; min-height: 100vh; }
+
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 22px; color: #34d399; letter-spacing: 0.6px; }
+    .brand p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .badge.emergency {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fecaca;
+      border-color: #ef4444;
+      animation: pulse 0.55s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #334155; }
+    .btn-red { background: #b91c1c; border-color: #ef4444; }
+    .btn-red:hover { background: #dc2626; }
+    .btn-green { background: #047857; border-color: #10b981; }
+    .kbd {
+      background: #020617;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-family: monospace;
+      color: #fcd34d;
+      margin-left: 4px;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-header h2 { font-size: 16px; font-weight: 600; }
+    .status-pill {
+      font-family: monospace;
+      font-size: 12px;
+      background: #020617;
+      border: 1px solid #334155;
+      color: #fcd34d;
+      padding: 5px 11px;
+      border-radius: 8px;
+    }
+
+    .road-wrap {
+      background: #0b1120;
+      border: 2px solid #1e293b;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    canvas { display: block; width: 100%; max-width: 720px; height: auto; background: #111827; }
+
+    .controls-label { font-size: 12px; color: #94a3b8; margin: 14px 0 8px; }
+    .btn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+
+    .side { display: flex; flex-direction: column; gap: 14px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 11px; }
+    .metric-box p { font-size: 10px; color: #94a3b8; }
+    .metric-box h3 { font-size: 17px; margin-top: 3px; }
+    .green-text { color: #34d399; }
+    .amber-text { color: #fbbf24; }
+    .blue-text { color: #38bdf8; }
+    .metric-note { font-size: 10px; color: #64748b; margin-top: -6px; }
+
+    .slider-row { margin-top: 10px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 3px; }
+    .slider-row input { width: 100%; accent-color: #10b981; cursor: pointer; }
+
+    .log-box {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      height: 160px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .key-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen p-4 selection:bg-cyan-500 selection:text-white">
-
-    <div class="max-w-7xl mx-auto space-y-4">
-        
-        <!-- Header -->
-        <header class="bg-slate-900/80 backdrop-blur-md border border-slate-800 px-6 py-4 rounded-2xl flex flex-col md:flex-row justify-between items-center shadow-2xl gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-cyan-400 flex items-center justify-center shadow-lg font-black text-lg">🚦</div>
-                <div>
-                    <h1 class="text-2xl font-black bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">TRAFFIX-AI <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/30">Multi-Junction & Multi-Ambulance OS</span></h1>
-                    <p class="text-slate-400 text-xs">Autonomous Distance & Density Calculation Grid for 4-Way Corridors</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-1.5 rounded-xl shadow-inner">
-                    <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping"></span>
-                    <span class="text-emerald-400 font-semibold text-xs font-mono">Supabase SQL | Distance Matrix AI Active</span>
-                </div>
-            </div>
-        </header>
-
-        <!-- Dynamic Priority & Multi-Ambulance Alert Banner -->
-        <div id="alertBanner" class="hidden bg-emerald-950/80 border-2 border-emerald-500 p-4 rounded-2xl flex items-center justify-between shadow-2xl corridor-glow transition-all duration-500">
-            <div class="flex items-center gap-4">
-                <span class="text-3xl animate-bounce">🚑🚑</span>
-                <div>
-                    <h4 id="alertTitle" class="text-emerald-400 font-black text-base tracking-wide">MULTI-AMBULANCE DISTANCE PRIORITY RESOLVED</h4>
-                    <p id="alertDesc" class="text-emerald-200 text-xs font-mono">Comparing GPS Distance: North Lane Ambulance (1.2 km) vs East Lane Ambulance (3.4 km). Priority assigned to North Lane Green Corridor!</p>
-                </div>
-            </div>
-            <button onclick="resetSystem()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg cursor-pointer border border-emerald-400">
-                Reset Grid
-            </button>
-        </div>
-
-        <!-- Main Workspace Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            
-            <!-- Left Column: 4-Way Lane Metrics & Controls -->
-            <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl space-y-4 shadow-2xl flex flex-col justify-between">
-                <div class="space-y-4">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
-                        📊 4-Way Lane Distance & Density Matrix
-                    </h2>
-                    
-                    <!-- Lane Status Cards -->
-                    <div class="space-y-2 font-mono text-xs">
-                        <div id="laneNorth" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
-                            <div>
-                                <span class="text-cyan-400 font-bold">North Lane (J-01)</span>
-                                <p class="text-[10px] text-slate-400">Vehicles: 850 | Dist: <span class="text-amber-400">1.2 km</span></p>
-                            </div>
-                            <span id="badgeNorth" class="bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold">WAITING</span>
-                        </div>
-
-                        <div id="laneEast" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
-                            <div>
-                                <span class="text-cyan-400 font-bold">East Lane (J-02)</span>
-                                <p class="text-[10px] text-slate-400">Vehicles: 620 | Dist: <span class="text-amber-400">3.4 km</span></p>
-                            </div>
-                            <span id="badgeEast" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
-                        </div>
-
-                        <div id="laneWest" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
-                            <div>
-                                <span class="text-cyan-400 font-bold">West Lane (J-03)</span>
-                                <p class="text-[10px] text-slate-400">Vehicles: 940 | Dist: <span class="text-amber-400">4.1 km</span></p>
-                            </div>
-                            <span id="badgeWest" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
-                        </div>
-
-                        <div id="laneSouth" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex justify-between items-center transition-all">
-                            <div>
-                                <span class="text-cyan-400 font-bold">South Lane (J-04)</span>
-                                <p class="text-[10px] text-slate-400">Vehicles: 410 | Dist: <span class="text-amber-400">5.5 km</span></p>
-                            </div>
-                            <span id="badgeSouth" class="bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold">NORMAL</span>
-                        </div>
-                    </div>
-
-                    <!-- Terminal Logs -->
-                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[10px] space-y-1 text-slate-300">
-                        <div class="text-cyan-400 font-bold border-b border-slate-800 pb-1">⚡ AI DECISION KERNEL</div>
-                        <div id="log1" class="text-slate-400">[12:50:01] Scanning 4-way camera & GPS feeds...</div>
-                        <div id="log2" class="text-slate-400">[12:50:10] Density optimization algorithm running.</div>
-                        <div id="log3" class="text-emerald-400">[12:50:22] Multi-ambulance distance solver ready.</div>
-                    </div>
-                </div>
-
-                <!-- Action Buttons for Demo -->
-                <div class="space-y-2">
-                    <button onclick="triggerSingleAmbulance()" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black py-2.5 rounded-xl shadow-lg flex items-center justify-center gap-2 text-xs transition-all cursor-pointer border border-cyan-400/30">
-                        🚗 Simulate High Density / Single Ambulance
-                    </button>
-                    <button onclick="triggerMultiAmbulance()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black py-2.5 rounded-xl shadow-lg flex items-center justify-center gap-2 text-xs transition-all cursor-pointer border border-emerald-400/30">
-                        🚑🚑 Simulate Multi-Ambulance (Distance Priority)
-                    </button>
-                </div>
-            </div>
-
-            <!-- Center & Right Column: 4-Way Intersection Visualizer & Camera Feed -->
-            <div class="lg:col-span-2 space-y-4">
-                
-                <!-- 4-Way Intersection Visualizer -->
-                <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl shadow-2xl relative overflow-hidden">
-                    <div class="flex justify-between items-center mb-3">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
-                            🗺️ Central 4-Way Junction & Adaptive Signal Matrix
-                        </h2>
-                        <span id="gridStatusBadge" class="text-[10px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-3 py-1 rounded-full font-mono font-bold">GRID: AUTO-OPTIMIZING</span>
-                    </div>
-
-                    <div class="h-44 bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden flex items-center justify-center">
-                        <div class="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-40"></div>
-                        
-                        <!-- Cross Roads Simulation -->
-                        <div class="relative w-full h-full flex items-center justify-center">
-                            <!-- Vertical Road -->
-                            <div class="absolute w-16 h-full bg-slate-900 border-x border-slate-800 flex flex-col justify-between items-center py-2">
-                                <span id="sigNorth" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
-                                <span class="text-[10px] text-slate-500">NORTH-SOUTH</span>
-                                <span id="sigSouth" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
-                            </div>
-                            <!-- Horizontal Road -->
-                            <div class="absolute h-16 w-full bg-slate-900 border-y border-slate-800 flex justify-between items-center px-4">
-                                <span id="sigWest" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
-                                <span class="text-[10px] text-slate-500 font-mono">CENTRAL HUB</span>
-                                <span id="sigEast" class="text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow">🔴 RED</span>
-                            </div>
-                            <!-- Center Hub Icon -->
-                            <div id="hubCenter" class="z-10 w-12 h-12 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(6,182,212,0.5)]">
-                                🚦
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Python YOLO & Distance Matrix Camera Vision Feed -->
-                <div class="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl shadow-2xl">
-                    <div class="flex justify-between items-center mb-3">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
-                            👁️ Python YOLOv8 + GPS Distance Matrix Stream
-                        </h2>
-                        <span class="text-[10px] bg-slate-950 px-3 py-1 rounded-full text-slate-300 font-mono border border-slate-800">MULTI-FEED: NORTH & EAST LANES</span>
-                    </div>
-
-                    <div id="cameraBox" class="h-44 bg-slate-950 rounded-xl border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-inner">
-                        <div class="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:20px_20px] opacity-25"></div>
-                        
-                        <div id="feedIcon" class="text-5xl mb-2 transition-transform duration-300">📹</div>
-                        <p id="feedText" class="text-slate-300 font-medium z-10 text-center px-4 text-xs font-mono">
-                            Status: Scanning 4 lanes for vehicle density & emergency proximity...
-                        </p>
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
+<body>
+  <header>
+    <div class="brand">
+      <h1>TRAFFIX-AI v7</h1>
+      <p>Zero-Dash Smart Traffic + Emergency Green Corridor</p>
     </div>
+    <div class="header-actions">
+      <span id="modeBadge" class="badge">SMART AI: NORTH GREEN</span>
+      <button class="btn" id="pauseBtn" onclick="togglePause()">Pause <span class="kbd">Space</span></button>
+      <button class="btn btn-green" id="soundBtn" onclick="toggleSound()">Audio: ON <span class="kbd">S</span></button>
+      <button class="btn" id="voiceBtn" onclick="toggleVoice()">Voice: ON <span class="kbd">V</span></button>
+    </div>
+  </header>
 
-    <!-- Speech AI & Logic Script -->
-    <script>
-        function speakAlert(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'en-IN';
-                utterance.rate = 1.0;
-                window.speechSynthesis.speak(utterance);
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2>4-Way Live Junction (Safe Spacing Engine)</h2>
+        <span id="statusPill" class="status-pill">GREEN: NORTH | 6s</span>
+      </div>
+
+      <div class="road-wrap">
+        <canvas id="simCanvas" width="680" height="480"></canvas>
+      </div>
+
+      <p class="controls-label">Dispatch Ambulance (Overrides smart cycle & forces Green Corridor):</p>
+      <div class="btn-grid">
+        <button class="btn btn-red" onclick="triggerAmbulance('N')">Ambulance North <span class="kbd">1</span></button>
+        <button class="btn btn-red" onclick="triggerAmbulance('E')">Ambulance East <span class="kbd">2</span></button>
+        <button class="btn btn-red" onclick="triggerAmbulance('S')">Ambulance South <span class="kbd">3</span></button>
+        <button class="btn btn-red" onclick="triggerAmbulance('W')">Ambulance West <span class="kbd">4</span></button>
+        <button class="btn" onclick="clearEmergency()">Clear Ambulance <span class="kbd">C</span></button>
+      </div>
+
+      <div class="key-hint">
+        <span><strong>Keys:</strong></span>
+        <span><span class="kbd">1</span> North</span>
+        <span><span class="kbd">2</span> East</span>
+        <span><span class="kbd">3</span> South</span>
+        <span><span class="kbd">4</span> West</span>
+        <span><span class="kbd">C</span> Clear</span>
+        <span><span class="kbd">S</span> Siren</span>
+        <span><span class="kbd">V</span> Voice</span>
+        <span><span class="kbd">Space</span> Pause</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="metrics">
+        <div class="metric-box">
+          <p>CO₂ Saved</p>
+          <h3 id="co2Metric" class="green-text">14.6 kg</h3>
+        </div>
+        <div class="metric-box">
+          <p>Fuel Saved</p>
+          <h3 id="fuelMetric" class="amber-text">5.0 L</h3>
+        </div>
+        <div class="metric-box">
+          <p>Time Saved</p>
+          <h3 id="timeMetric" class="blue-text">19.3 min</h3>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;" class="metric-note">
+        <span>Estimated from idling reduction during priority corridors</span>
+        <button class="btn" style="padding:4px 9px;font-size:11px;" onclick="resetMetrics()">Reset Stats</button>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:15px;">4-Way Lane Density (Bengaluru)</h2>
+        <div class="slider-row">
+          <label><span>North Lane</span><span id="val-N">35</span></label>
+          <input type="range" min="0" max="50" value="35" oninput="setDensity('N', this.value)" />
+        </div>
+        <div class="slider-row">
+          <label><span>East Lane</span><span id="val-E">30</span></label>
+          <input type="range" min="0" max="50" value="30" oninput="setDensity('E', this.value)" />
+        </div>
+        <div class="slider-row">
+          <label><span>South Lane</span><span id="val-S">28</span></label>
+          <input type="range" min="0" max="50" value="28" oninput="setDensity('S', this.value)" />
+        </div>
+        <div class="slider-row">
+          <label><span>West Lane</span><span id="val-W">32</span></label>
+          <input type="range" min="0" max="50" value="32" oninput="setDensity('W', this.value)" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="font-size:15px;">Event Log</h2>
+          <span id="queueLabel" style="font-size:11px;color:#38bdf8;font-family:monospace;">Queue: 0</span>
+        </div>
+        <div id="logBox" class="log-box">
+          <div>[INIT] Zero-dash safe-distance solver active.</div>
+          <div>[INIT] Switches immediately when active lane clears.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const CX = W / 2, CY = H / 2;
+    const ROAD_W = 148;
+    const MIN_GAP = 22;
+
+    const lanes = ['N', 'E', 'S', 'W'];
+    const laneNames = { N: 'NORTH', E: 'EAST', S: 'SOUTH', W: 'WEST' };
+    const density = { N: 35, E: 30, S: 28, W: 32 };
+
+    let phase = 'GREEN';
+    let phaseTimer = 6;
+    let emergencyQueue = [];
+    let nextId = 1;
+    let greenLane = 'N';
+
+    let co2Saved = 14.6, fuelSaved = 5.0, timeSaved = 19.3;
+    let paused = false, soundOn = true, voiceOn = true, tick = 0;
+
+    let audioCtx = null, sirenOsc = null, sirenGain = null, sirenTimer = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function startSiren() {
+      if (!soundOn) return;
+      initAudio();
+      if (!audioCtx || sirenOsc) return;
+      sirenOsc = audioCtx.createOscillator();
+      sirenGain = audioCtx.createGain();
+      sirenOsc.type = 'sawtooth';
+      sirenOsc.frequency.value = 640;
+      sirenGain.gain.value = 0.032;
+      sirenOsc.connect(sirenGain);
+      sirenGain.connect(audioCtx.destination);
+      sirenOsc.start();
+      let high = false;
+      sirenTimer = setInterval(() => {
+        if (!sirenOsc || !audioCtx) return;
+        high = !high;
+        sirenOsc.frequency.setTargetAtTime(high ? 880 : 610, audioCtx.currentTime, 0.1);
+      }, 480);
+    }
+
+    function stopSiren() {
+      if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+      if (sirenOsc) { try { sirenOsc.stop(); sirenOsc.disconnect(); } catch (e) {} sirenOsc = null; }
+      if (sirenGain) { try { sirenGain.disconnect(); } catch (e) {} sirenGain = null; }
+    }
+
+    function renderMetrics() {
+      document.getElementById('co2Metric').textContent = co2Saved.toFixed(1) + ' kg';
+      document.getElementById('fuelMetric').textContent = fuelSaved.toFixed(1) + ' L';
+      document.getElementById('timeMetric').textContent = timeSaved.toFixed(1) + ' min';
+    }
+
+    function resetMetrics() {
+      co2Saved = 0; fuelSaved = 0; timeSaved = 0;
+      renderMetrics();
+      logEvent('Metrics reset to 0.0.');
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').innerHTML = 'Audio: ' + (soundOn ? 'ON' : 'OFF') + ' <span class="kbd">S</span>';
+      if (!soundOn) stopSiren();
+      else if (emergencyQueue.length > 0 && !paused) startSiren();
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      document.getElementById('voiceBtn').innerHTML = 'Voice: ' + (voiceOn ? 'ON' : 'OFF') + ' <span class="kbd">V</span>';
+    }
+
+    function togglePause() {
+      paused = !paused;
+      document.getElementById('pauseBtn').innerHTML = (paused ? 'Resume' : 'Pause') + ' <span class="kbd">Space</span>';
+      if (paused) stopSiren();
+      else if (emergencyQueue.length > 0 && soundOn) startSiren();
+    }
+
+    function speak(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-IN';
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    }
+
+    function logEvent(msg) {
+      const box = document.getElementById('logBox');
+      const t = new Date().toLocaleTimeString('en-IN', { hour12: false });
+      const row = document.createElement('div');
+      row.textContent = '[' + t + '] ' + msg;
+      box.prepend(row);
+    }
+
+    function setDensity(lane, val) {
+      density[lane] = parseInt(val, 10);
+      document.getElementById('val-' + lane).textContent = val;
+    }
+
+    const vehicles = [];
+    const colors = ['#38bdf8', '#f59e0b', '#a855f7', '#e2e8f0', '#fb7185', '#22d3ee'];
+
+    function spawnVehicle(lane, isAmbulance = false) {
+      const spawnClear = !vehicles.some(v => {
+        if (v.lane !== lane) return false;
+        if (lane === 'N') return v.y < 36;
+        if (lane === 'S') return v.y > H - 66;
+        if (lane === 'W') return v.x < 36;
+        if (lane === 'E') return v.x > W - 66;
+        return false;
+      });
+      if (!spawnClear) return null;
+
+      const id = nextId++;
+      const speed = isAmbulance ? 1.55 : 1.0;
+      const color = isAmbulance ? '#ffffff' : colors[Math.floor(Math.random() * colors.length)];
+      let x = 0, y = 0, dx = 0, dy = 0, w = 22, h = 14;
+
+      if (lane === 'N') { x = CX - 36; y = -40; dx = 0; dy = speed; w = 18; h = 30; }
+      if (lane === 'S') { x = CX + 18; y = H + 40; dx = 0; dy = -speed; w = 18; h = 30; }
+      if (lane === 'W') { x = -40; y = CY + 18; dx = speed; dy = 0; w = 30; h = 18; }
+      if (lane === 'E') { x = W + 40; y = CY - 36; dx = -speed; dy = 0; w = 30; h = 18; }
+
+      const v = { id, lane, x, y, dx, dy, speed, w, h, color, isAmbulance, yieldOffset: 0 };
+      vehicles.push(v);
+      return v;
+    }
+
+    lanes.forEach(l => {
+      const v = spawnVehicle(l, false);
+      if (v) {
+        if (l === 'N') v.y = 75;
+        if (l === 'S') v.y = H - 110;
+        if (l === 'W') v.x = 75;
+        if (l === 'E') v.x = W - 110;
+      }
+    });
+
+    function laneApproachingCount(lane) {
+      return vehicles.filter(v => {
+        if (v.lane !== lane) return false;
+        if (lane === 'N') return v.y + v.h < CY + ROAD_W / 2;
+        if (lane === 'S') return v.y > CY - ROAD_W / 2;
+        if (lane === 'W') return v.x + v.w < CX + ROAD_W / 2;
+        if (lane === 'E') return v.x > CX - ROAD_W / 2;
+        return false;
+      }).length;
+    }
+
+    function chooseSmartNextLane() {
+      let bestLane = greenLane, bestScore = -1;
+      lanes.forEach(l => {
+        const count = laneApproachingCount(l);
+        const score = count * 10 + density[l] * 0.2 + (l === greenLane ? -2 : 0);
+        if (count > 0 && score > bestScore) { bestScore = score; bestLane = l; }
+      });
+      if (bestScore === -1) bestLane = lanes[(lanes.indexOf(greenLane) + 1) % lanes.length];
+      return bestLane;
+    }
+
+    function switchToSmartLane(reason) {
+      const next = chooseSmartNextLane();
+      greenLane = next;
+      phase = 'GREEN';
+      phaseTimer = Math.max(4, Math.min(9, laneApproachingCount(next) * 2 + 3));
+      logEvent(reason + ' -> GREEN on ' + laneNames[next] + '.');
+    }
+
+    function updateStatus() {
+      const activeAmb = emergencyQueue.length > 0 ? emergencyQueue[0] : null;
+      const badge = document.getElementById('modeBadge');
+      const pill = document.getElementById('statusPill');
+      document.getElementById('queueLabel').textContent = 'Queue: ' + emergencyQueue.length;
+
+      if (activeAmb) {
+        greenLane = activeAmb.lane;
+        const waiting = emergencyQueue.length - 1;
+        badge.textContent = 'EMERGENCY OVERRIDE: ' + laneNames[greenLane] + (waiting > 0 ? ' (+' + waiting + ' QUEUED)' : '');
+        badge.classList.add('emergency');
+        pill.textContent = 'GREEN CORRIDOR: ' + laneNames[greenLane];
+      } else {
+        badge.textContent = 'SMART AI: ' + laneNames[greenLane] + ' ' + phase;
+        badge.classList.remove('emergency');
+        pill.textContent = phase + ': ' + laneNames[greenLane] + ' | ' + phaseTimer + 's';
+      }
+    }
+
+    function triggerAmbulance(lane) {
+      initAudio();
+      const amb = spawnVehicle(lane, true);
+      if (!amb) {
+        logEvent('Spawn delayed: lane ' + laneNames[lane] + ' busy at entry.');
+        return;
+      }
+      emergencyQueue.push(amb);
+      updateStatus();
+      startSiren();
+      logEvent('AMBULANCE #' + amb.id + ' (' + laneNames[lane] + ') -> GREEN override.');
+      speak('Ambulance on ' + laneNames[lane] + '. Green corridor active.');
+    }
+
+    function clearEmergency() {
+      emergencyQueue = [];
+      for (let i = vehicles.length - 1; i >= 0; i--) {
+        if (vehicles[i].isAmbulance) vehicles.splice(i, 1);
+      }
+      stopSiren();
+      switchToSmartLane('Cleared emergency');
+      updateStatus();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === '1') triggerAmbulance('N');
+      else if (k === '2') triggerAmbulance('E');
+      else if (k === '3') triggerAmbulance('S');
+      else if (k === '4') triggerAmbulance('W');
+      else if (k === 'c') clearEmergency();
+      else if (k === 's') toggleSound();
+      else if (k === 'v') toggleVoice();
+      else if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+    });
+
+    setInterval(() => {
+      if (paused) return;
+      if (emergencyQueue.length === 0) {
+        if (phase === 'GREEN' && laneApproachingCount(greenLane) === 0) {
+          switchToSmartLane('Active road clear');
+        } else {
+          phaseTimer--;
+          if (phaseTimer <= 0) {
+            if (phase === 'GREEN') { phase = 'YELLOW'; phaseTimer = 1; }
+            else switchToSmartLane('Density solver');
+          }
+        }
+      } else {
+        co2Saved += 0.1; fuelSaved += 0.04; timeSaved += 0.2;
+        renderMetrics();
+      }
+
+      lanes.forEach(l => {
+        const countInLane = vehicles.filter(v => v.lane === l && !v.isAmbulance).length;
+        if (countInLane < 3 && Math.random() < density[l] / 85) spawnVehicle(l, false);
+      });
+      updateStatus();
+    }, 1000);
+
+    function drawRoad() {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(CX - ROAD_W / 2, 0, ROAD_W, H);
+      ctx.fillRect(0, CY - ROAD_W / 2, W, ROAD_W);
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 12]);
+      ctx.beginPath();
+      ctx.moveTo(CX, 0); ctx.lineTo(CX, CY - ROAD_W / 2);
+      ctx.moveTo(CX, CY + ROAD_W / 2); ctx.lineTo(CX, H);
+      ctx.moveTo(0, CY); ctx.lineTo(CX - ROAD_W / 2, CY);
+      ctx.moveTo(CX + ROAD_W / 2, CY); ctx.lineTo(W, CY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(CX - ROAD_W / 2, CY - ROAD_W / 2 - 4); ctx.lineTo(CX, CY - ROAD_W / 2 - 4);
+      ctx.moveTo(CX, CY + ROAD_W / 2 + 4); ctx.lineTo(CX + ROAD_W / 2, CY + ROAD_W / 2 + 4);
+      ctx.moveTo(CX - ROAD_W / 2 - 4, CY); ctx.lineTo(CX - ROAD_W / 2 - 4, CY + ROAD_W / 2);
+      ctx.moveTo(CX + ROAD_W / 2 + 4, CY - ROAD_W / 2); ctx.lineTo(CX + ROAD_W / 2 + 4, CY);
+      ctx.stroke();
+
+      const sigPos = {
+        N: [CX - ROAD_W / 2 - 20, CY - ROAD_W / 2 - 20],
+        S: [CX + ROAD_W / 2 + 20, CY + ROAD_W / 2 + 20],
+        W: [CX - ROAD_W / 2 - 20, CY + ROAD_W / 2 + 20],
+        E: [CX + ROAD_W / 2 + 20, CY - ROAD_W / 2 - 20]
+      };
+      const isEmergency = emergencyQueue.length > 0;
+      lanes.forEach(l => {
+        const [sx, sy] = sigPos[l];
+        let color = '#ef4444';
+        if (greenLane === l) color = (!isEmergency && phase === 'YELLOW') ? '#eab308' : '#22c55e';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(l, sx, sy + 25);
+      });
+    }
+
+    function getAllowedStep(v) {
+      const activeAmb = emergencyQueue.length > 0 ? emergencyQueue[0] : null;
+      const isMyAmbulanceTurn = v.isAmbulance && activeAmb && v.id === activeAmb.id;
+      const canCross = isMyAmbulanceTurn || (greenLane === v.lane && (emergencyQueue.length > 0 || phase === 'GREEN'));
+
+      let maxStep = v.speed;
+
+      if (!canCross) {
+        if (v.lane === 'N') {
+          const stopY = CY - ROAD_W / 2 - 6;
+          if (v.y + v.h <= stopY) maxStep = Math.min(maxStep, Math.max(0, stopY - (v.y + v.h)));
+        }
+        if (v.lane === 'S') {
+          const stopY = CY + ROAD_W / 2 + 6;
+          if (v.y >= stopY) maxStep = Math.min(maxStep, Math.max(0, v.y - stopY));
+        }
+        if (v.lane === 'W') {
+          const stopX = CX - ROAD_W / 2 - 6;
+          if (v.x + v.w <= stopX) maxStep = Math.min(maxStep, Math.max(0, stopX - (v.x + v.w)));
+        }
+        if (v.lane === 'E') {
+          const stopX = CX + ROAD_W / 2 + 6;
+          if (v.x >= stopX) maxStep = Math.min(maxStep, Math.max(0, v.x - stopX));
+        }
+      }
+
+      vehicles.forEach(other => {
+        if (other.id === v.id || other.lane !== v.lane) return;
+        if (v.isAmbulance && !other.isAmbulance && Math.abs(other.yieldOffset) >= 18) return;
+
+        if (v.lane === 'N' && other.y > v.y) {
+          const dist = other.y - (v.y + v.h) - MIN_GAP;
+          maxStep = Math.min(maxStep, Math.max(0, dist));
+        }
+        if (v.lane === 'S' && other.y < v.y) {
+          const dist = v.y - (other.y + other.h) - MIN_GAP;
+          maxStep = Math.min(maxStep, Math.max(0, dist));
+        }
+        if (v.lane === 'W' && other.x > v.x) {
+          const dist = other.x - (v.x + v.w) - MIN_GAP;
+          maxStep = Math.min(maxStep, Math.max(0, dist));
+        }
+        if (v.lane === 'E' && other.x < v.x) {
+          const dist = v.x - (other.x + other.w) - MIN_GAP;
+          maxStep = Math.min(maxStep, Math.max(0, dist));
+        }
+      });
+
+      return maxStep;
+    }
+
+    function updateYielding() {
+      vehicles.forEach(v => {
+        if (v.isAmbulance) return;
+        const ambHere = emergencyQueue.some(a => a.lane === v.lane);
+        v.yieldOffset += ((ambHere ? 24 : 0) - v.yieldOffset) * 0.08;
+      });
+    }
+
+    function drawVehicles() {
+      const flash = Math.floor(tick / 14) % 2 === 0;
+      updateYielding();
+
+      for (let i = vehicles.length - 1; i >= 0; i--) {
+        const v = vehicles[i];
+        if (!paused) {
+          const step = getAllowedStep(v);
+          if (v.lane === 'N') v.y += step;
+          if (v.lane === 'S') v.y -= step;
+          if (v.lane === 'W') v.x += step;
+          if (v.lane === 'E') v.x -= step;
+        }
+
+        if (v.x < -80 || v.x > W + 80 || v.y < -80 || v.y > H + 80) {
+          if (v.isAmbulance) {
+            const idx = emergencyQueue.findIndex(a => a.id === v.id);
+            if (idx > -1) emergencyQueue.splice(idx, 1);
+            if (emergencyQueue.length > 0) {
+              const next = emergencyQueue[0];
+              logEvent('AMBULANCE #' + v.id + ' cleared -> Next GREEN: ' + laneNames[next.lane] + '.');
+              speak('Next ambulance on ' + laneNames[next.lane] + '.');
+            } else {
+              stopSiren();
+              switchToSmartLane('Ambulance cleared');
             }
+            updateStatus();
+          }
+          vehicles.splice(i, 1);
+          continue;
         }
 
-        function triggerSingleAmbulance() {
-            speakAlert("High traffic density detected on West lane. Adjusting signal timings automatically.");
-            
-            document.getElementById('alertBanner').classList.remove('hidden');
-            document.getElementById('alertTitle').innerText = "DENSITY-BASED SIGNAL OPTIMIZATION ENGAGED";
-            document.getElementById('alertDesc').innerText = "West Lane vehicle count exceeded threshold (940 vehicles). Green signal extended by 30 seconds.";
-            
-            // Set Signals
-            document.getElementById('sigWest').className = "text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow animate-pulse";
-            document.getElementById('sigWest').innerText = "🟢 GREEN";
-            document.getElementById('sigNorth').innerText = "🔴 RED";
-            document.getElementById('sigEast').innerText = "🔴 RED";
-            document.getElementById('sigSouth').innerText = "🔴 RED";
-
-            // Lane badges
-            document.getElementById('badgeWest').className = "bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-[10px] font-bold";
-            document.getElementById('badgeWest').innerText = "PRIORITY GREEN";
-
-            document.getElementById('feedIcon').innerText = "🚗🚗";
-            document.getElementById('feedText').innerHTML = "<span class='text-cyan-400 font-bold'>DENSITY ALGORITHM:</span> West lane cleared via extended green phase.";
-            document.getElementById('log1').innerText = "[Density AI] West lane count: 940 (Peak).";
+        let drawX = v.x, drawY = v.y;
+        if (!v.isAmbulance) {
+          if (v.lane === 'N') drawX = v.x - v.yieldOffset;
+          if (v.lane === 'S') drawX = v.x + v.yieldOffset;
+          if (v.lane === 'W') drawY = v.y + v.yieldOffset;
+          if (v.lane === 'E') drawY = v.y - v.yieldOffset;
         }
 
-        function triggerMultiAmbulance() {
-            speakAlert("Multiple ambulances detected. Distance matrix calculated. North lane ambulance is closer at 1.2 kilometers. Granting immediate priority green corridor.");
+        ctx.fillStyle = v.color;
+        ctx.fillRect(drawX, drawY, v.w, v.h);
 
-            document.getElementById('alertBanner').classList.remove('hidden');
-            document.getElementById('alertTitle').innerText = "MULTI-AMBULANCE DISTANCE PRIORITY RESOLVED";
-            document.getElementById('alertDesc').innerText = "North Lane Ambulance (1.2 km) takes precedence over East Lane Ambulance (3.4 km). Green Corridor active!";
-            
-            // Set Signals for North
-            document.getElementById('sigNorth').className = "text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow animate-pulse";
-            document.getElementById('sigNorth').innerText = "🟢 GREEN";
-            document.getElementById('sigEast').innerText = "🔴 RED";
-            document.getElementById('sigWest').innerText = "🔴 RED";
-            document.getElementById('sigSouth').innerText = "🔴 RED";
+        if (v.isAmbulance) {
+          const isHolding = emergencyQueue.length > 0 && emergencyQueue[0].id !== v.id;
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(drawX + v.w / 2 - 2, drawY + v.h / 2 - 5, 4, 10);
+          ctx.fillRect(drawX + v.w / 2 - 5, drawY + v.h / 2 - 2, 10, 4);
 
-            // Lane badges
-            document.getElementById('badgeNorth').className = "bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded text-[10px] font-bold corridor-glow";
-            document.getElementById('badgeNorth').innerText = "AMBULANCE (1.2 KM)";
-            
-            document.getElementById('badgeEast').className = "bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold";
-            document.getElementById('badgeEast').innerText = "AMBULANCE (3.4 KM - QUEUED)";
+          ctx.beginPath();
+          ctx.arc(drawX + 5, drawY + 5, 4, 0, Math.PI * 2);
+          ctx.fillStyle = flash ? '#ef4444' : '#3b82f6';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(drawX + v.w - 5, drawY + v.h - 5, 4, 0, Math.PI * 2);
+          ctx.fillStyle = flash ? '#3b82f6' : '#ef4444';
+          ctx.fill();
 
-            // Camera feed
-            const cameraBox = document.getElementById('cameraBox');
-            cameraBox.className = "h-44 bg-emerald-950/40 rounded-xl border-2 border-emerald-500 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-2xl corridor-glow";
-            
-            document.getElementById('feedIcon').innerText = "🚑";
-            document.getElementById('feedText').innerHTML = "<span class='text-emerald-400 font-bold'>🚨 DISTANCE MATRIX WINNER:</span> North Lane Ambulance prioritized based on 1.2km proximity!";
-            
-            document.getElementById('log1').innerText = "[Distance Matrix] North: 1.2km | East: 3.4km.";
-            document.getElementById('log2').innerText = "[Supabase SQL] Multi-ambulance event logged successfully.";
-            document.getElementById('log3').innerText = "[Voice AI] Indian English audio alert dispatched.";
+          ctx.strokeStyle = isHolding ? '#f59e0b' : '#22c55e';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(drawX - 4, drawY - 4, v.w + 8, v.h + 8);
+          ctx.fillStyle = isHolding ? '#fde68a' : '#86efac';
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(isHolding ? 'WAIT' : 'AMB', drawX + v.w / 2, drawY - 7);
         }
+      }
+    }
 
-        function resetSystem() {
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    function loop() { tick++; drawRoad(); drawVehicles(); requestAnimationFrame(loop); }
 
-            document.getElementById('alertBanner').classList.add('hidden');
-            
-            // Reset Signals
-            ['North', 'South', 'East', 'West'].forEach(lane => {
-                document.getElementById('sig' + lane).className = "text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold shadow";
-                document.getElementById('sig' + lane).innerText = "🔴 RED";
-            });
-
-            document.getElementById('badgeNorth').className = "bg-amber-500/20 text-amber-400 px-2 py-1 rounded text-[10px] font-bold";
-            document.getElementById('badgeNorth').innerText = "WAITING";
-            ['East', 'West', 'South'].forEach(lane => {
-                document.getElementById('badge' + lane).className = "bg-slate-500/20 text-slate-400 px-2 py-1 rounded text-[10px] font-bold";
-                document.getElementById('badge' + lane).innerText = "NORMAL";
-            });
-
-            const cameraBox = document.getElementById('cameraBox');
-            cameraBox.className = "h-44 bg-slate-950 rounded-xl border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-500 shadow-inner";
-            
-            document.getElementById('feedIcon').innerText = "📹";
-            document.getElementById('feedText').innerText = "Status: Scanning 4 lanes for vehicle density & emergency proximity...";
-            
-            document.getElementById('log1').innerText = "[12:50:01] Scanning 4-way camera & GPS feeds...";
-            document.getElementById('log2').innerText = "[12:50:10] Density optimization algorithm running.";
-            document.getElementById('log3').innerText = "[12:50:22] Multi-ambulance distance solver ready.";
-        }
-    </script>
+    renderMetrics();
+    updateStatus();
+    loop();
+  </script>
 </body>
 </html>
